@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI AUTO VIDEO EDITOR PRO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:white;font-family:Arial,sans-serif}
+header{background:#1b2440;padding:20px}
+h1{font-size:21px;color:#91a7ff}
+main{max-width:650px;margin:auto;padding:15px}
+.card{background:#202a40;padding:16px;border-radius:15px;margin-bottom:15px}
+video{width:100%;background:#000;border-radius:10px}
+button{background:#627cff;color:white;padding:12px;border:0;border-radius:9px;margin:5px 0;font-weight:bold}
+input,textarea,select{width:100%;padding:12px;margin:7px 0;background:#101522;color:white;border:1px solid #59657d;border-radius:8px}
+label{font-size:13px;color:#c9d2e8}
+#caption{font-size:24px;text-align:center;font-weight:bold;color:white;text-shadow:2px 2px 5px black}
+#status{color:#83ffad;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>AI AUTO VIDEO EDITOR PRO</h1>
+<p>Professional Video Studio</p>
+</header>
+<main>
+<div class="card">
+<h3>① Upload Video</h3>
+<input type="file" id="file" accept="video/*">
+<video id="video" controls playsinline></video>
+<p id="status">Ready to edit.</p>
+</div>
+
+<div class="card">
+<h3>② Professional Color</h3>
+<label>Brightness</label>
+<input type="range" id="brightness" min="50" max="150" value="100">
+<label>Contrast</label>
+<input type="range" id="contrast" min="50" max="180" value="110">
+<label>Saturation</label>
+<input type="range" id="saturation" min="0" max="200" value="110">
+<button onclick="preset()">Cinematic Color</button>
+</div>
+
+<div class="card">
+<h3>③ Myanmar Subtitle</h3>
+<textarea id="subtitle" placeholder="မြန်မာစာတန်းထည့်ပါ"></textarea>
+<button onclick="applyText()">Apply Subtitle</button>
+<div id="caption"></div>
+</div>
+
+<div class="card">
+<h3>④ Background Music</h3>
+<input type="file" id="musicFile" accept="audio/*">
+<audio id="music" controls style="width:100%"></audio>
+<label>Music Volume</label>
+<input type="range" id="volume" min="0" max="100" value="30">
+</div>
+
+<div class="card">
+<h3>⑤ Export Video</h3>
+<button onclick="exportVideo()">Export Video</button>
+<p id="exportStatus">Ready</p>
+<a id="download" style="display:none;color:#8bffad" download="edited-video.webm">Download Video</a>
+</div>
+</main>
+<script>
+const video=document.getElementById('video');
+const status=document.getElementById('status');
+let videoURL='',musicURL='';
+
+document.getElementById('file').onchange=e=>{
+const f=e.target.files[0];if(!f)return;
+if(videoURL)URL.revokeObjectURL(videoURL);
+videoURL=URL.createObjectURL(f);video.src=videoURL;
+status.textContent='Video uploaded!';
+};
+
+function color(){
+video.style.filter=`brightness(${brightness.value}%) contrast(${contrast.value}%) saturate(${saturation.value}%)`;
+}
+['brightness','contrast','saturation'].forEach(id=>document.getElementById(id).oninput=color);
+function preset(){
+brightness.value=105;contrast.value=125;saturation.value=115;color();
+}
+function applyText(){
+caption.textContent=subtitle.value;
+}
+
+document.getElementById('musicFile').onchange=e=>{
+const f=e.target.files[0];if(!f)return;
+if(musicURL)URL.revokeObjectURL(musicURL);
+musicURL=URL.createObjectURL(f);
+music.src=musicURL;
+};
+volume.oninput=()=>music.volume=volume.value/100;
+
+async function exportVideo(){
+const v=video;
+const result=document.getElementById('exportStatus');
+const link=document.getElementById('download');
+if(!v.src||!v.captureStream||!window.MediaRecorder){
+result.textContent='Video export not supported in this browser.';
+return;
+}
+try{
+const stream=v.captureStream();
+const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp8')?'video/webm;codecs=vp8':'video/webm';
+const recorder=new MediaRecorder(stream,{mimeType:mime});
+const chunks=[];
+recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+recorder.onstop=()=>{
+const blob=new Blob(chunks,{type:'video/webm'});
+link.href=URL.createObjectURL(blob);
+link.style.display='block';
+result.textContent='Export completed!';
+};
+recorder.start();
+v.currentTime=0;
+await v.play();
+result.textContent='Recording video...';
+v.onended=()=>recorder.stop();
+}catch(e){result.textContent='Export error: '+e.message;}
+}
+</script>
+</body>
+</html>
