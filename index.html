@@ -1,1 +1,143 @@
 
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI AUTO VIDEO EDITOR PRO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10121b;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#191d2b;border-bottom:1px solid #34394c}
+h1{font-size:22px;color:#8b9cff;margin:0}
+header p{color:#aab0c5;font-size:12px}
+main{padding:16px;max-width:650px;margin:auto}
+.card{background:#1b2030;padding:16px;border-radius:15px;margin-bottom:15px}
+h2{font-size:16px;margin:0 0 14px}
+.upload{display:block;text-align:center;padding:22px;border:2px dashed #6678ff;border-radius:12px;color:#aebaff}
+button,.upload{cursor:pointer}
+button{background:#536dfe;color:white;border:0;border-radius:9px;padding:12px;font-size:14px;font-weight:bold}
+button:active{opacity:.7}
+video{width:100%;max-height:340px;background:#050505;border-radius:10px}
+input[type=range]{width:100%;accent-color:#7184ff}
+input[type=number]{width:100%;padding:10px;background:#101522;color:white;border:1px solid #444b60;border-radius:8px}
+label{display:block;font-size:13px;color:#c4c9d8;margin:12px 0 6px}
+.row{display:flex;gap:10px}
+.row button{flex:1}
+.small{font-size:12px;color:#9da5bb}
+#status{color:#8bffb1;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>AI AUTO VIDEO EDITOR PRO</h1>
+<p>Professional Video Editing Studio</p>
+</header>
+<main>
+<section class="card">
+<h2>① Upload Your Video</h2>
+<label class="upload">
+📁 Select Video from Phone
+<input id="file" type="file" accept="video/*" hidden>
+</label>
+<p class="small" id="filename">No video selected</p>
+</section>
+
+<section class="card">
+<h2>② Video Preview</h2>
+<video id="video" controls playsinline></video>
+<p class="small" id="duration">Duration: 00:00</p>
+</section>
+
+<section class="card">
+<h2>③ Auto Edit Settings</h2>
+<label>Video Start (seconds)</label>
+<input id="start" type="number" min="0" value="0">
+<label>Video End (seconds)</label>
+<input id="end" type="number" min="0" value="0">
+<p class="small">Start နဲ့ End ကိုသတ်မှတ်ပြီး Preview စမ်းကြည့်ပါ။</p>
+<button id="preview">▶ Preview Selected Part</button>
+</section>
+
+<section class="card">
+<h2>④ Professional Style</h2>
+<label>Video Format</label>
+<select id="format" style="width:100%;padding:12px;background:#101522;color:white;border-radius:8px">
+<option>9:16 TikTok / Reels</option>
+<option>16:9 YouTube</option>
+<option>1:1 Square</option>
+</select>
+<label>Editing Style</label>
+<select id="style" style="width:100%;padding:12px;background:#101522;color:white;border-radius:8px">
+<option>Cinematic</option>
+<option>Social Media</option>
+<option>Natural</option>
+<option>Vlog</option>
+</select>
+</section>
+
+<section class="card">
+<h2>⑤ Project Status</h2>
+<p id="status">Ready — Upload a video to begin.</p>
+<p class="small">ဒီ Version သည် Video Upload နှင့် Preview အတွက်ဖြစ်သည်။ နောက် Version တွင် AI Processing နှင့် Export စနစ် တည်ဆောက်မည်။</p>
+</section>
+</main>
+<script>
+const file=document.getElementById('file');
+const video=document.getElementById('video');
+const start=document.getElementById('start');
+const end=document.getElementById('end');
+const status=document.getElementById('status');
+let videoURL=null;
+
+file.addEventListener('change',()=>{
+ const f=file.files[0];
+ if(!f)return;
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ videoURL=URL.createObjectURL(f);
+ video.src=videoURL;
+ document.getElementById('filename').textContent=f.name;
+ status.textContent='Video uploaded successfully!';
+});
+
+video.addEventListener('loadedmetadata',()=>{
+ const d=video.duration;
+ start.value=0;
+ end.value=Math.floor(d);
+ start.max=d;
+ end.max=d;
+ document.getElementById('duration').textContent=
+ 'Duration: '+formatTime(d);
+});
+
+function formatTime(s){
+ if(!Number.isFinite(s))return '00:00';
+ return Math.floor(s/60).toString().padStart(2,'0')+':'+
+ Math.floor(s%60).toString().padStart(2,'0');
+}
+
+document.getElementById('preview').addEventListener('click',()=>{
+ if(!video.src){
+  status.textContent='Please upload a video first.';
+  return;
+ }
+ const a=Number(start.value);
+ const b=Number(end.value);
+ if(a<0||b<=a||b>video.duration){
+  status.textContent='Please check Start and End times.';
+  return;
+ }
+ video.currentTime=a;
+ video.play();
+ status.textContent='Previewing selected section...';
+ video.ontimeupdate=()=>{
+  if(video.currentTime>=b){
+   video.pause();
+   video.ontimeupdate=null;
+   status.textContent='Preview finished.';
+  }
+ };
+});
+</script>
+</body>
+</html>
